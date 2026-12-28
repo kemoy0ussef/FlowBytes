@@ -30,6 +30,7 @@ import android.os.Process
 import android.view.View
 import android.widget.RemoteViews
 import androidx.core.app.NotificationCompat
+import com.ray.flowmeter.BuildConfig
 import com.ray.flowmeter.MainActivity
 import com.ray.flowmeter.R
 import com.ray.flowmeter.data.AlertRepository
@@ -38,6 +39,8 @@ import com.ray.flowmeter.data.AppLimit
 import com.ray.flowmeter.data.AppLimitRepository
 import com.ray.flowmeter.data.FlowMeterDatabase
 import com.ray.flowmeter.data.UserPreferencesRepository
+import com.ray.flowmeter.familysync.FamilySyncGraph
+import com.ray.flowmeter.familysync.FamilySyncRepository
 import com.ray.flowmeter.receiver.NetworkWakeupReceiver
 import com.ray.flowmeter.utils.SpeedFormatter
 import kotlin.time.Duration.Companion.milliseconds
@@ -56,8 +59,8 @@ import java.util.Calendar
 class NetworkMonitoringService : Service() {
 
     companion object {
-        const val ACTION_IGNORE_APP = "com.ray.flowmeter.IGNORE_APP"
-        const val ACTION_SET_MUTE_DURATION = "com.ray.flowmeter.SET_MUTE_DURATION"
+        val ACTION_IGNORE_APP = "${BuildConfig.APPLICATION_ID}.IGNORE_APP"
+        val ACTION_SET_MUTE_DURATION = "${BuildConfig.APPLICATION_ID}.SET_MUTE_DURATION"
         const val EXTRA_APP_NAME = "extra_app_name"
         const val EXTRA_MUTE_DURATION_MS = "extra_mute_duration_ms"
         const val EXTRA_NAVIGATE_TO_ALERTS = "extra_navigate_to_alerts"
@@ -114,6 +117,8 @@ class NetworkMonitoringService : Service() {
     private val serviceJob = Job()
     private val serviceScope = CoroutineScope(Dispatchers.Main + serviceJob)
     private var monitorJob: Job? = null
+    private var familySyncJob: Job? = null
+    private var lastFamilySyncCheckTime: Long = 0L
 
     private lateinit var repository: UserPreferencesRepository
     private var showNotificationDetails = true
@@ -299,6 +304,19 @@ class NetworkMonitoringService : Service() {
                 if ((now - lastUsageQueryTime) > 2000) {
                     updateDailyUsage()
                     checkAppLimits()
+                }
+
+                if ((now - lastFamilySyncCheckTime) >= 15 * 60 * 1000L && familySyncJob?.isActive != true) {
+                    lastFamilySyncCheckTime = now
+                    familySyncJob = serviceScope.launch(Dispatchers.IO) {
+                        try {
+                            FamilySyncGraph.getRepository(applicationContext).syncIfStale(
+                                minIntervalMs = FamilySyncRepository.SERVICE_STALE_INTERVAL_MS,
+                            )
+                        } catch (e: Exception) {
+                            Log.w("NetworkMonitoringService", "Background family sync check failed", e)
+                        }
+                    }
                 }
 
                 if (isScreenOn) {

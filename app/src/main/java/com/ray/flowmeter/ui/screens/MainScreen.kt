@@ -62,6 +62,12 @@ import com.ray.flowmeter.ui.viewmodels.SettingsViewModel
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
+import android.text.format.DateUtils
+import android.widget.Toast
+import com.ray.flowmeter.familysync.FamilySyncScreen
+import com.ray.flowmeter.familysync.FamilySyncStatus
+import com.ray.flowmeter.familysync.FamilySyncViewModel
+import com.ray.flowmeter.familysync.VersionTapResult
 import com.ray.flowmeter.ui.dialogs.DonateDialog
 import com.ray.flowmeter.utils.BillingEvent
 @Serializable
@@ -86,6 +92,9 @@ sealed interface Destination {
 
     @Serializable
     data object Widgets : Destination
+
+    @Serializable
+    data object FamilySync : Destination
 }
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3AdaptiveApi::class)
@@ -96,6 +105,7 @@ fun MainScreen(
     alertsViewModel: AlertsViewModel,
     appLimitsViewModel: AppLimitsViewModel,
     settingsViewModel: SettingsViewModel,
+    familySyncViewModel: FamilySyncViewModel,
     initialDestination: Destination = Destination.Home,
     onCheckForUpdates: () -> Unit = {},
 ) {
@@ -125,7 +135,7 @@ fun MainScreen(
 
     var activeLayoutDestination by remember { mutableStateOf(initialDestination) }
     LaunchedEffect(currentDestination) {
-        if (currentDestination == Destination.AppPicker || currentDestination == Destination.Widgets) {
+        if (currentDestination == Destination.AppPicker || currentDestination == Destination.Widgets || currentDestination == Destination.FamilySync) {
             delay(500)
             activeLayoutDestination = currentDestination
         } else {
@@ -141,6 +151,7 @@ fun MainScreen(
         Destination.Settings -> settingsScrollBehavior
         Destination.AppPicker -> limitsScrollBehavior
         Destination.Widgets -> settingsScrollBehavior
+        Destination.FamilySync -> settingsScrollBehavior
     }
 
     BackHandler(enabled = (currentDestination != Destination.Home)) {
@@ -148,6 +159,12 @@ fun MainScreen(
             appLimitsViewModel.isPickerOpen = false
         } else if (currentDestination == Destination.Widgets) {
             homeViewModel.isWidgetsOpen = false
+        } else if (currentDestination == Destination.FamilySync) {
+            themeTransition.startTransition(kind = ThemeTransitionKind.FADE, durationMs = 350) {
+                if (backStack.lastOrNull() == Destination.FamilySync) {
+                    backStack.removeLastOrNull()
+                }
+            }
         } else {
             backStack.clear()
             backStack.add(Destination.Home)
@@ -261,10 +278,17 @@ fun MainScreen(
 
     Box(modifier = Modifier.fillMaxSize()) {
         Row(modifier = Modifier.fillMaxSize()) {
-            val showGlobalNavRail = isWideScreen && activeLayoutDestination != Destination.AppPicker && activeLayoutDestination != Destination.Widgets
+            val showGlobalNavRail = isWideScreen &&
+                activeLayoutDestination != Destination.AppPicker &&
+                activeLayoutDestination != Destination.Widgets &&
+                activeLayoutDestination != Destination.FamilySync
             if (showGlobalNavRail) {
                 val navRailAlpha by animateFloatAsState(
-                    targetValue = if (currentDestination == Destination.AppPicker || currentDestination == Destination.Widgets) 0f else 1f,
+                    targetValue = if (
+                        currentDestination == Destination.AppPicker ||
+                        currentDestination == Destination.Widgets ||
+                        currentDestination == Destination.FamilySync
+                    ) 0f else 1f,
                     animationSpec = tween(300),
                     label = "NavRailAlpha"
                 )
@@ -347,7 +371,9 @@ fun MainScreen(
                 modifier = Modifier.weight(1f),
                 snackbarHost = { SnackbarHost(snackbarHostState) },
                 topBar = {
-                val showGlobalTopBar = activeLayoutDestination != Destination.AppPicker && activeLayoutDestination != Destination.Widgets
+                val showGlobalTopBar = activeLayoutDestination != Destination.AppPicker &&
+                    activeLayoutDestination != Destination.Widgets &&
+                    activeLayoutDestination != Destination.FamilySync
                 if (showGlobalTopBar) {
                     val containerColor by animateColorAsState(
                         targetValue = if (currentScrollBehavior.state.contentOffset < -1f) {
@@ -360,7 +386,11 @@ fun MainScreen(
                     )
 
                     val topBarAlpha by animateFloatAsState(
-                        targetValue = if (currentDestination == Destination.AppPicker || currentDestination == Destination.Widgets) 0f else 1f,
+                        targetValue = if (
+                            currentDestination == Destination.AppPicker ||
+                            currentDestination == Destination.Widgets ||
+                            currentDestination == Destination.FamilySync
+                        ) 0f else 1f,
                         animationSpec = tween(300),
                         label = "TopBarAlpha"
                     )
@@ -566,10 +596,17 @@ fun MainScreen(
                 }
             },
             bottomBar = {
-                val showGlobalBottomBar = !isWideScreen && activeLayoutDestination != Destination.AppPicker && activeLayoutDestination != Destination.Widgets
+                val showGlobalBottomBar = !isWideScreen &&
+                    activeLayoutDestination != Destination.AppPicker &&
+                    activeLayoutDestination != Destination.Widgets &&
+                    activeLayoutDestination != Destination.FamilySync
                 if (showGlobalBottomBar) {
                     val bottomBarAlpha by animateFloatAsState(
-                        targetValue = if (currentDestination == Destination.AppPicker || currentDestination == Destination.Widgets) 0f else 1f,
+                        targetValue = if (
+                            currentDestination == Destination.AppPicker ||
+                            currentDestination == Destination.Widgets ||
+                            currentDestination == Destination.FamilySync
+                        ) 0f else 1f,
                         animationSpec = tween(300),
                         label = "BottomBarAlpha"
                     )
@@ -649,7 +686,7 @@ fun MainScreen(
         ) { innerPadding ->
 
             var lastStablePadding by remember { mutableStateOf(PaddingValues()) }
-            val inFullscreenTransition = (currentDestination == Destination.AppPicker || currentDestination == Destination.Widgets)
+            val inFullscreenTransition = (currentDestination == Destination.AppPicker || currentDestination == Destination.Widgets || currentDestination == Destination.FamilySync)
                     && (activeLayoutDestination != currentDestination)
 
             LaunchedEffect(innerPadding, inFullscreenTransition) {
@@ -670,7 +707,7 @@ fun MainScreen(
                     val targetDest = targetState.key as? Destination
 
                     when {
-                        targetDest == Destination.Widgets || targetDest == Destination.AppPicker -> {
+                        targetDest == Destination.Widgets || targetDest == Destination.AppPicker || targetDest == Destination.FamilySync -> {
                             (scaleIn(initialScale = 0.85f, animationSpec = tween(450, easing = EaseOutCubic)) +
                              fadeIn(animationSpec = tween(350)) +
                              slideInVertically(initialOffsetY = { it / 6 }, animationSpec = tween(450, easing = EaseOutCubic))
@@ -679,7 +716,7 @@ fun MainScreen(
                                 fadeOut(animationSpec = tween(300))
                             )
                         }
-                        initialDest == Destination.Widgets || initialDest == Destination.AppPicker -> {
+                        initialDest == Destination.Widgets || initialDest == Destination.AppPicker || initialDest == Destination.FamilySync -> {
                             (fadeIn(animationSpec = tween(350)) +
                              scaleIn(initialScale = 0.95f, animationSpec = tween(350))
                             ).togetherWith(
@@ -775,10 +812,58 @@ fun MainScreen(
                         }
 
                         Destination.Settings -> NavEntry(key) {
+                            val familySyncUiState by familySyncViewModel.uiState.collectAsState()
+                            var activeUnlockToast by remember { mutableStateOf<Toast?>(null) }
+                            val familySyncSummary = remember(familySyncUiState) {
+                                when {
+                                    !familySyncUiState.syncEnabled -> "Disabled • Tap to configure"
+                                    !familySyncUiState.isConfigured -> "Not configured"
+                                    !familySyncUiState.usageAccessGranted ||
+                                        familySyncUiState.lastSyncStatus == FamilySyncStatus.HEARTBEAT_ONLY -> "Permission missing"
+                                    familySyncUiState.lastSyncStatus == FamilySyncStatus.ERROR -> "Sync error • Tap to inspect"
+                                    familySyncUiState.lastSyncStatus == FamilySyncStatus.SUCCESS &&
+                                        familySyncUiState.lastSuccessfulSyncEpochMs > 0L -> {
+                                        val rel = DateUtils.getRelativeTimeSpanString(
+                                            familySyncUiState.lastSuccessfulSyncEpochMs,
+                                            System.currentTimeMillis(),
+                                            DateUtils.MINUTE_IN_MILLIS,
+                                        )
+                                        "Synced • $rel"
+                                    }
+                                    else -> "Ready to sync"
+                                }
+                            }
                             SettingsScreen(
                                 viewModel = settingsViewModel,
                                 onDonateClick = { showDonateDialog = true },
                                 onCheckForUpdates = onCheckForUpdates,
+                                showFamilySyncEntry = familySyncUiState.menuUnlocked,
+                                onFamilySyncClick = {
+                                    themeTransition.startTransition(kind = ThemeTransitionKind.FADE, durationMs = 350) {
+                                        if (backStack.lastOrNull() != Destination.FamilySync) {
+                                            backStack.add(Destination.FamilySync)
+                                        }
+                                    }
+                                },
+                                familySyncSubtitle = familySyncSummary,
+                                onVersionTap = {
+                                    val msg = when (val result = familySyncViewModel.onVersionTapped()) {
+                                        VersionTapResult.Quiet -> null
+                                        is VersionTapResult.Countdown -> context.resources.getQuantityString(
+                                            R.plurals.msg_family_sync_unlock_steps,
+                                            result.stepsRemaining,
+                                            result.stepsRemaining,
+                                        )
+                                        VersionTapResult.UnlockedNow -> context.getString(R.string.msg_family_sync_unlocked)
+                                        VersionTapResult.AlreadyUnlocked -> context.getString(R.string.msg_family_sync_already_unlocked)
+                                    }
+                                    if (msg != null) {
+                                        activeUnlockToast?.cancel()
+                                        activeUnlockToast = Toast.makeText(context, msg, Toast.LENGTH_SHORT).apply {
+                                            show()
+                                        }
+                                    }
+                                },
                                 modifier = Modifier.fillMaxSize().padding(lastStablePadding).nestedScroll(settingsScrollBehavior.nestedScrollConnection)
                             )
                         }
@@ -801,6 +886,20 @@ fun MainScreen(
                                 repository = repository,
                                 onBack = {
                                     homeViewModel.isWidgetsOpen = false
+                                },
+                                modifier = Modifier.fillMaxSize()
+                            )
+                        }
+
+                        Destination.FamilySync -> NavEntry(key) {
+                            FamilySyncScreen(
+                                viewModel = familySyncViewModel,
+                                onBack = {
+                                    themeTransition.startTransition(kind = ThemeTransitionKind.FADE, durationMs = 350) {
+                                        if (backStack.lastOrNull() == Destination.FamilySync) {
+                                            backStack.removeLastOrNull()
+                                        }
+                                    }
                                 },
                                 modifier = Modifier.fillMaxSize()
                             )

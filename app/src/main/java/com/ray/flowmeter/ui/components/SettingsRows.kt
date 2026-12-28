@@ -25,6 +25,7 @@ fun SettingsItem(
     title: String,
     subtitle: String? = null,
     onClick: (() -> Unit)? = null,
+    showTrailingArrow: Boolean = true,
     trailingContent: @Composable (() -> Unit)? = null,
 ) {
     Row(
@@ -75,7 +76,7 @@ fun SettingsItem(
         if (trailingContent != null) {
             Spacer(modifier = Modifier.width(12.dp))
             trailingContent()
-        } else if (onClick != null) {
+        } else if (onClick != null && showTrailingArrow) {
             Icon(
                 imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
                 contentDescription = null,

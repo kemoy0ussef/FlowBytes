@@ -22,6 +22,7 @@
     </queries>
 
     <application
+        android:name=".FlowBytesApplication"
         android:allowBackup="true"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="@xml/backup_rules"
@@ -81,6 +82,7 @@
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </receiver>
@@ -91,7 +93,7 @@
             android:label="@string/title_daily_usage_widget">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-                <action android:name="com.ray.flowmeter.ACTION_UPDATE_WIDGET" />
+                <action android:name="${applicationId}.ACTION_UPDATE_WIDGET" />
             </intent-filter>
 
             <meta-data
@@ -105,7 +107,7 @@
             android:label="@string/title_monthly_usage_widget">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-                <action android:name="com.ray.flowmeter.ACTION_UPDATE_WIDGET" />
+                <action android:name="${applicationId}.ACTION_UPDATE_WIDGET" />
             </intent-filter>
 
             <meta-data
@@ -119,7 +121,7 @@
             android:label="@string/title_todays_data_widget">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-                <action android:name="com.ray.flowmeter.ACTION_UPDATE_WIDGET" />
+                <action android:name="${applicationId}.ACTION_UPDATE_WIDGET" />
             </intent-filter>
 
             <meta-data
@@ -133,7 +135,7 @@
             android:label="@string/title_daily_limit_widget">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-                <action android:name="com.ray.flowmeter.ACTION_UPDATE_WIDGET" />
+                <action android:name="${applicationId}.ACTION_UPDATE_WIDGET" />
             </intent-filter>
 
             <meta-data
@@ -147,7 +149,7 @@
             android:label="@string/title_monthly_limit_widget">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-                <action android:name="com.ray.flowmeter.ACTION_UPDATE_WIDGET" />
+                <action android:name="${applicationId}.ACTION_UPDATE_WIDGET" />
             </intent-filter>
 
             <meta-data
@@ -161,7 +163,7 @@
             android:label="@string/title_custom_limit_widget">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-                <action android:name="com.ray.flowmeter.ACTION_UPDATE_WIDGET" />
+                <action android:name="${applicationId}.ACTION_UPDATE_WIDGET" />
             </intent-filter>
 
             <meta-data
@@ -175,7 +177,7 @@
             android:label="@string/title_speed_monitor_widget">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-                <action android:name="com.ray.flowmeter.ACTION_UPDATE_WIDGET" />
+                <action android:name="${applicationId}.ACTION_UPDATE_WIDGET" />
             </intent-filter>
 
             <meta-data

@@ -44,6 +44,11 @@ class AppUpdateHelper(
         forceGitHubCheck: Boolean = false,
         callback: (UpdateResult) -> Unit
     ) {
+        if (BuildConfig.APPLICATION_ID.endsWith(".family")) {
+            callback(UpdateResult.NoUpdateAvailable)
+            return
+        }
+
         val installer = getInstallerPackageName(context)
         Log.d("AppUpdateHelper", "Detected installer package: $installer")
 

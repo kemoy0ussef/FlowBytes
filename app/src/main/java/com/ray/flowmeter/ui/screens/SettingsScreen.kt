@@ -11,6 +11,11 @@ import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import com.ray.flowmeter.utils.PermissionHelper
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
@@ -41,6 +46,10 @@ fun SettingsScreen(
     viewModel: SettingsViewModel,
     onDonateClick: () -> Unit,
     onCheckForUpdates: () -> Unit,
+    showFamilySyncEntry: Boolean = false,
+    onFamilySyncClick: () -> Unit = {},
+    familySyncSubtitle: String? = null,
+    onVersionTap: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -162,7 +171,22 @@ fun SettingsScreen(
             .fillMaxSize()
             .verticalScroll(scrollState)
     ) {
-        SettingsGroup(title = stringResource(R.string.settings_section_general), staggerIndex = 0) {
+        AnimatedVisibility(
+            visible = showFamilySyncEntry,
+            enter = fadeIn() + expandVertically(),
+            exit = fadeOut() + shrinkVertically(),
+        ) {
+            SettingsGroup(title = stringResource(R.string.settings_section_cloud), staggerIndex = 0) {
+                SettingsItem(
+                    icon = Icons.Rounded.CloudSync,
+                    title = stringResource(R.string.settings_family_sync),
+                    subtitle = familySyncSubtitle ?: stringResource(R.string.settings_family_sync_desc),
+                    onClick = onFamilySyncClick,
+                )
+            }
+        }
+
+        SettingsGroup(title = stringResource(R.string.settings_section_general), staggerIndex = 1) {
             SettingsItem(
                 icon = Icons.Rounded.DataUsage,
                 title = stringResource(R.string.settings_monitoring_toggle),
@@ -551,6 +575,8 @@ fun SettingsScreen(
                 icon = Icons.Rounded.Info,
                 title = stringResource(R.string.settings_version_label),
                 subtitle = versionName,
+                onClick = onVersionTap,
+                showTrailingArrow = false,
             )
         }
 

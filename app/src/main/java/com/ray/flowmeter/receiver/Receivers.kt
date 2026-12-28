@@ -8,10 +8,16 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.Worker
 import androidx.work.WorkerParameters
+import com.ray.flowmeter.familysync.FamilySyncScheduler
 import com.ray.flowmeter.service.NetworkMonitoringService
 import com.ray.flowmeter.data.UserPreferencesRepository
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeoutOrNull
 import androidx.work.CoroutineWorker
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.ExistingPeriodicWorkPolicy
@@ -23,8 +29,26 @@ import android.content.ComponentName
 // or network state wakeups, utilizing WorkManager to handle foreground startup constraints.
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        if (intent.action != Intent.ACTION_BOOT_COMPLETED) return
+        val action = intent.action
+        if (action != Intent.ACTION_BOOT_COMPLETED && action != Intent.ACTION_MY_PACKAGE_REPLACED) return
         startServiceViaWorkManager(context)
+
+        val appContext = context.applicationContext
+        val pendingResult = goAsync()
+        CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
+            try {
+                withTimeoutOrNull(8_000L) {
+                    FamilySyncScheduler.syncSchedulingWithPreferences(
+                        context = appContext,
+                        triggerCatchUp = true,
+                    )
+                }
+            } catch (e: Exception) {
+                Log.e("BootReceiver", "Failed to schedule Family Sync on $action", e)
+            } finally {
+                pendingResult.finish()
+            }
+        }
     }
 }
 

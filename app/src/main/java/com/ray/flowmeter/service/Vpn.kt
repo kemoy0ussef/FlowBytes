@@ -320,7 +320,7 @@ class AppBlockVpnService : VpnService() {
             }
 
             if (blockAll) {
-                builder.addDisallowedApplication("com.ray.flowmeter")
+                builder.addDisallowedApplication(packageName)
                 Log.d("AppBlockVpnService", "VPN established blocking ALL traffic (system plan limit exceeded)")
             } else {
                 for (packageName in blockedApps) {

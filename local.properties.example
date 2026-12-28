@@ -1,0 +1,19 @@
+# Copy this file to local.properties and fill in your Android SDK path and Family Cloud Sync credentials.
+# Never commit local.properties or real secrets to git.
+
+sdk.dir=C\:\\Users\\YourUser\\AppData\\Local\\Android\\Sdk
+
+# Family Cloud Sync (Supabase PostgREST RPC - HTTPS only, never postgresql://)
+FAMILY_SYNC_SUPABASE_URL=https://your-project-ref.supabase.co
+FAMILY_SYNC_API_KEY=sb_publishable_your_publishable_key_here
+FAMILY_SYNC_SECRET=your_shared_family_secret_here
+
+# Optional silent home Wi-Fi detection (defaults shown below; leave empty to disable)
+FAMILY_SYNC_HOME_GATEWAY=192.168.1.1
+FAMILY_SYNC_HOME_DNS_PREFIX=163.121.128.
+
+# Optional release signing keystore config for ./gradlew assembleRelease
+# RELEASE_STORE_FILE=path/to/release-keystore.jks
+# RELEASE_STORE_PASSWORD=your_store_password
+# RELEASE_KEY_ALIAS=your_key_alias
+# RELEASE_KEY_PASSWORD=your_key_password

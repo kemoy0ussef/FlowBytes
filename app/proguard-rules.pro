@@ -19,3 +19,18 @@
 # If you keep the line number information, uncomment this to
 # hide the original source file name.
 #-renamesourcefileattribute SourceFile
+
+-keepattributes *Annotation*,Signature,InnerClasses,EnclosingMethod
+
+# WorkManager instantiates ListenableWorker subclasses via reflection.
+-keep class com.ray.flowmeter.familysync.FamilyUsageSyncWorker {
+    public <init>(android.content.Context, androidx.work.WorkerParameters);
+}
+
+# Keep kotlinx.serialization companions and serialized models intact under R8.
+-keepclassmembers class com.ray.flowmeter.familysync.** {
+    *** Companion;
+    *** serializer(...);
+}
+-keep class com.ray.flowmeter.familysync.**$* { *; }
+-keep class com.ray.flowmeter.ui.screens.Destination** { *; }

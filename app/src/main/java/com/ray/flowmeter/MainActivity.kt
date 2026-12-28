@@ -32,6 +32,9 @@ import com.ray.flowmeter.data.AlertRepository
 import com.ray.flowmeter.data.AppLimitRepository
 import com.ray.flowmeter.data.FlowMeterDatabase
 import com.ray.flowmeter.data.UserPreferencesRepository
+import com.ray.flowmeter.familysync.FamilySyncGraph
+import com.ray.flowmeter.familysync.FamilySyncRepository
+import com.ray.flowmeter.familysync.FamilySyncViewModel
 import com.ray.flowmeter.service.AppBlockVpnService
 import com.ray.flowmeter.service.NetworkMonitoringService
 import com.ray.flowmeter.receiver.WidgetUpdateScheduler
@@ -63,6 +66,7 @@ import com.ray.flowmeter.ui.viewmodels.OnboardingViewModel
 import com.ray.flowmeter.ui.viewmodels.SettingsViewModel
 import com.ray.flowmeter.utils.LocaleHelper
 import kotlin.time.Duration.Companion.milliseconds
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -292,6 +296,18 @@ class MainActivity : ComponentActivity() {
                     )[AppLimitsViewModel::class.java]
                 }
 
+                val familySyncViewModel = remember {
+                    ViewModelProvider(
+                        this@MainActivity,
+                        object : ViewModelProvider.Factory {
+                            override fun <T : androidx.lifecycle.ViewModel> create(modelClass: Class<T>): T {
+                                @Suppress("UNCHECKED_CAST")
+                                return FamilySyncViewModel(applicationContext) as T
+                            }
+                        },
+                    )[FamilySyncViewModel::class.java]
+                }
+
                 val themeMode by settingsViewModel.themeMode.collectAsState()
                 val languageCode by settingsViewModel.language.collectAsState()
                 val useMaterialYou by settingsViewModel.useMaterialYou.collectAsState()
@@ -329,6 +345,13 @@ class MainActivity : ComponentActivity() {
 
                     LaunchedEffect(onboardingCompleted) {
                         if (onboardingCompleted == true) {
+                            lifecycleScope.launch(Dispatchers.IO) {
+                                runCatching {
+                                    FamilySyncGraph.getRepository(applicationContext).syncIfStale(
+                                        minIntervalMs = FamilySyncRepository.FOREGROUND_STALE_INTERVAL_MS,
+                                    )
+                                }
+                            }
                             val now = System.currentTimeMillis()
                             val oneDay = 24 * 60 * 60 * 1000L
                             if (checkUpdatesAutomatically && (now - lastUpdateCheckTime >= oneDay)) {
@@ -404,6 +427,25 @@ class MainActivity : ComponentActivity() {
                                 delay(1000.milliseconds)
                                 repository.updateLastVersionCode(currentVersionCode)
                             }
+                        }
+                    }
+
+                    val foregroundSyncLifecycleOwner = LocalLifecycleOwner.current
+                    DisposableEffect(foregroundSyncLifecycleOwner, onboardingCompleted) {
+                        val observer = LifecycleEventObserver { _, event ->
+                            if (event == Lifecycle.Event.ON_START && onboardingCompleted == true) {
+                                lifecycleScope.launch(Dispatchers.IO) {
+                                    runCatching {
+                                        FamilySyncGraph.getRepository(applicationContext).syncIfStale(
+                                            minIntervalMs = FamilySyncRepository.FOREGROUND_STALE_INTERVAL_MS,
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                        foregroundSyncLifecycleOwner.lifecycle.addObserver(observer)
+                        onDispose {
+                            foregroundSyncLifecycleOwner.lifecycle.removeObserver(observer)
                         }
                     }
 
@@ -519,6 +561,7 @@ class MainActivity : ComponentActivity() {
                                             alertsViewModel = alertsViewModel,
                                             appLimitsViewModel = appLimitsViewModel,
                                             settingsViewModel = settingsViewModel,
+                                            familySyncViewModel = familySyncViewModel,
                                             initialDestination = initialDestination,
                                             onCheckForUpdates = {
                                                 Toast.makeText(context, R.string.toast_checking_updates, Toast.LENGTH_SHORT).show()

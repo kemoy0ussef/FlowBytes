@@ -10,9 +10,37 @@ plugins {
 
 val appVersionName = "2.4.0"
 
+val localPropertiesFile = rootProject.file("local.properties")
+val localProperties = Properties().apply {
+    if (localPropertiesFile.exists()) {
+        FileInputStream(localPropertiesFile).use { load(it) }
+    }
+}
+
+fun readLocalProperty(key: String, defaultValue: String = ""): String {
+    return if (localProperties.containsKey(key)) {
+        localProperties.getProperty(key, defaultValue).trim()
+    } else {
+        defaultValue
+    }
+}
+
+fun escapeBuildConfigString(value: String): String =
+    value.replace("\\", "\\\\").replace("\"", "\\\"")
+
+val familySyncSupabaseUrl = readLocalProperty("FAMILY_SYNC_SUPABASE_URL").trimEnd('/')
+if (familySyncSupabaseUrl.startsWith("postgres://", ignoreCase = true) ||
+    familySyncSupabaseUrl.startsWith("postgresql://", ignoreCase = true)
+) {
+    throw GradleException("FAMILY_SYNC_SUPABASE_URL must be an HTTPS Supabase URL, never a PostgreSQL connection string.")
+}
+val familySyncApiKey = readLocalProperty("FAMILY_SYNC_API_KEY")
+val familySyncSecret = readLocalProperty("FAMILY_SYNC_SECRET")
+val familySyncHomeGateway = readLocalProperty("FAMILY_SYNC_HOME_GATEWAY", "192.168.1.1")
+val familySyncHomeDnsPrefix = readLocalProperty("FAMILY_SYNC_HOME_DNS_PREFIX", "163.121.128.")
 
 base {
-    archivesName.set("FlowBytes-v$appVersionName")
+    archivesName.set("FlowBytes-family-v$appVersionName")
 }
 
 android {
@@ -21,11 +49,18 @@ android {
 
     defaultConfig {
         applicationId = "com.ray.flowmeter"
+        applicationIdSuffix = ".family"
         minSdk = 29
         targetSdk = 37
         versionCode = 42
         versionName = appVersionName
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+        buildConfigField("String", "FAMILY_SYNC_SUPABASE_URL", "\"${escapeBuildConfigString(familySyncSupabaseUrl)}\"")
+        buildConfigField("String", "FAMILY_SYNC_API_KEY", "\"${escapeBuildConfigString(familySyncApiKey)}\"")
+        buildConfigField("String", "FAMILY_SYNC_SECRET", "\"${escapeBuildConfigString(familySyncSecret)}\"")
+        buildConfigField("String", "FAMILY_SYNC_HOME_GATEWAY", "\"${escapeBuildConfigString(familySyncHomeGateway)}\"")
+        buildConfigField("String", "FAMILY_SYNC_HOME_DNS_PREFIX", "\"${escapeBuildConfigString(familySyncHomeDnsPrefix)}\"")
     }
 
     signingConfigs {
@@ -37,7 +72,10 @@ android {
                 keystoreProperties.load(FileInputStream(keystorePropertiesFile))
             }
 
-            storeFile = file(keystoreProperties.getProperty("RELEASE_STORE_FILE") ?: "")
+            val storeFilePath = keystoreProperties.getProperty("RELEASE_STORE_FILE")
+            if (!storeFilePath.isNullOrBlank()) {
+                storeFile = file(storeFilePath)
+            }
             storePassword = keystoreProperties.getProperty("RELEASE_STORE_PASSWORD") ?: ""
             keyAlias = keystoreProperties.getProperty("RELEASE_KEY_ALIAS") ?: ""
             keyPassword = keystoreProperties.getProperty("RELEASE_KEY_PASSWORD") ?: ""

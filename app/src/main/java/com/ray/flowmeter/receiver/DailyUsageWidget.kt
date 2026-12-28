@@ -10,6 +10,7 @@ import android.content.Intent
 import android.view.View
 import android.os.Bundle
 import android.widget.RemoteViews
+import com.ray.flowmeter.BuildConfig
 import com.ray.flowmeter.MainActivity
 import com.ray.flowmeter.R
 import com.ray.flowmeter.data.UserPreferencesRepository
@@ -78,7 +79,7 @@ class DailyUsageWidget : AppWidgetProvider() {
     }
 
     companion object {
-        const val ACTION_UPDATE_WIDGET = "com.ray.flowmeter.ACTION_UPDATE_WIDGET"
+        val ACTION_UPDATE_WIDGET = "${BuildConfig.APPLICATION_ID}.ACTION_UPDATE_WIDGET"
         const val EXTRA_DAILY_USAGE = "extra_daily_usage"
         const val EXTRA_MONTHLY_USAGE = "extra_monthly_usage"
         const val EXTRA_RX_SPEED = "extra_rx_speed"

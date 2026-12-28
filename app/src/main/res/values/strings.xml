@@ -491,4 +491,51 @@
     <string name="unit_hours">Hours</string>
     <string name="unit_min_short">Min</string>
     <string name="unit_sec_short">Sec</string>
+
+    <!-- Family Cloud Sync -->
+    <string name="settings_section_cloud">Cloud &amp; Family</string>
+    <string name="settings_family_sync">Family Sync</string>
+    <string name="settings_family_sync_desc">Sync daily Wi-Fi usage to your family dashboard</string>
+    <string name="title_family_sync">Family Cloud Sync</string>
+    <string name="label_sync_status">Sync Status</string>
+    <string name="status_synced">Synced</string>
+    <string name="status_permission_missing">Permission Missing</string>
+    <string name="status_sync_error">Error</string>
+    <string name="status_not_configured">Not Configured</string>
+    <string name="status_ready">Ready</string>
+    <string name="label_last_synced_format">Last synced %1$s</string>
+    <string name="label_never_synced">Not synced yet</string>
+    <string name="label_days_synced_format">%1$d days synced</string>
+    <string name="label_device_id">Device ID</string>
+    <string name="cd_copy_device_id">Copy device ID</string>
+    <string name="msg_device_id_copied">Device ID copied</string>
+    <string name="section_quick_setup">QUICK SETUP</string>
+    <string name="label_enable_family_sync">Enable Family Sync</string>
+    <string name="desc_enable_family_sync">Automatically sync 7-day Wi-Fi totals every 2 hours</string>
+    <string name="label_device_name">Device Name</string>
+    <string name="placeholder_device_name">e.g. Mom, Ahmed, Living Room Tablet</string>
+    <string name="section_permission_health">Permission Health Checklist</string>
+    <string name="status_usage_access_ok">Granted — reading ground-truth Wi-Fi stats</string>
+    <string name="status_usage_access_missing">Required to collect daily Wi-Fi usage</string>
+    <string name="label_unrestricted_battery">Unrestricted Battery</string>
+    <string name="status_battery_ok">Unrestricted — background sync stays reliable</string>
+    <string name="status_battery_optimized">Battery optimization may delay background sync</string>
+    <string name="btn_fix">Fix</string>
+    <string name="btn_sync_now">Sync Now</string>
+    <string name="btn_test_connection">Test Connection</string>
+    <string name="section_advanced_server_settings">Advanced Server Settings</string>
+    <string name="status_using_buildconfig_defaults">Using built-in defaults</string>
+    <string name="status_using_custom_overrides">Using custom overrides</string>
+    <string name="desc_advanced_server_overrides">Leave blank to use built-in APK configuration. Only HTTPS Supabase URLs are allowed.</string>
+    <string name="label_supabase_url">Supabase URL</string>
+    <string name="label_supabase_api_key">Publishable API Key</string>
+    <string name="label_family_secret">Family Sync Secret</string>
+    <string name="btn_reset_defaults">Reset Defaults</string>
+    <string name="btn_hide_from_settings">Hide from Settings</string>
+    <string name="msg_family_sync_unlocked">Family Sync settings unlocked!</string>
+    <string name="msg_family_sync_already_unlocked">Family Sync settings are already unlocked.</string>
+    <plurals name="msg_family_sync_unlock_steps">
+        <item quantity="one">You are now %1$d step away from Family Sync settings.</item>
+        <item quantity="other">You are now %1$d steps away from Family Sync settings.</item>
+    </plurals>
 </resources>
